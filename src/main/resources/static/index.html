@@ -1,0 +1,415 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TechSolutions ERP</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.10.5/font/bootstrap-icons.css" rel="stylesheet">
+    <style>
+        body { background-color: #f8f9fa; font-family: 'Segoe UI', sans-serif; }
+        .sidebar { min-height: 100vh; background-color: #2c3e50; color: white; }
+        .sidebar .nav-link { color: #ecf0f1; border-radius: 5px; margin: 5px 10px; }
+        .sidebar .nav-link:hover, .sidebar .nav-link.active { background-color: #3498db; color: white; }
+        .sidebar .nav-link i { margin-right: 10px; }
+        .card-stats { border-left: 5px solid #007bff; box-shadow: 0 4px 8px rgba(0,0,0,0.1); }
+        #loginView { height: 100vh; display: flex; align-items: center; justify-content: center; background: linear-gradient(135deg, #2c3e50 0%, #4ca1af 100%); }
+        .login-card { width: 400px; box-shadow: 0 10px 25px rgba(0,0,0,0.2); }
+    </style>
+</head>
+<body>
+
+<div id="loginView">
+    <div class="card login-card">
+        <div class="card-body p-4">
+            <h3 class="text-center mb-3 text-primary"><i class="bi bi-box-seam"></i> TechSolutions ERP</h3>
+            <div class="mb-3"><label class="form-label">Usuario</label><input type="text" id="username" class="form-control" value="admin"></div>
+            <div class="mb-3"><label class="form-label">Contraseña</label><input type="password" id="password" class="form-control" value="1234"></div>
+            <div class="mb-3">
+                <label class="form-label">Rol</label>
+                <select id="rolSelect" class="form-select">
+                    <option value="ADMINISTRADOR">Administrador</option>
+                    <option value="SUPERVISOR">Supervisor</option>
+                    <option value="EMPLEADO">Empleado</option>
+                </select>
+            </div>
+            <button class="btn btn-primary w-100" onclick="login()">Ingresar al Sistema</button>
+        </div>
+    </div>
+</div>
+
+<div id="dashboardView" class="d-none">
+    <div class="d-flex">
+        <div class="sidebar col-2 p-0">
+            <div class="p-3 text-center border-bottom border-secondary">
+                <h5 class="mb-0"><i class="bi bi-box-seam"></i> TechSolutions</h5>
+                <small id="userRoleLabel" class="text-warning">Rol: Empleado</small>
+            </div>
+            <ul class="nav flex-column mt-3">
+                <li class="nav-item"><a class="nav-link active" href="#" onclick="showModule('dashboard', this)"><i class="bi bi-speedometer2"></i> Dashboard</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showModule('productos', this)"><i class="bi bi-box"></i> Productos</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showModule('clientes', this)"><i class="bi bi-people"></i> Clientes</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showModule('inventario', this)"><i class="bi bi-clipboard-check"></i> Inventario</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showModule('pagos', this)"><i class="bi bi-credit-card"></i> Pasarela de Pagos</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showModule('pedidos', this)"><i class="bi bi-cart4"></i> Pedidos y Ventas</a></li>
+                <li class="nav-item"><a class="nav-link" href="#" onclick="showModule('reportes', this)"><i class="bi bi-graph-up"></i> Reportes Financieros</a></li>
+                <li class="nav-item mt-3 border-top border-secondary pt-2"><a class="nav-link text-danger" href="#" onclick="logout()"><i class="bi bi-box-arrow-right"></i> Cerrar Sesión</a></li>
+            </ul>
+        </div>
+
+        <div class="col-10 p-4 bg-light" style="height: 100vh; overflow-y: auto;">
+
+            <!-- DASHBOARD -->
+            <div id="module-dashboard" class="module-content">
+                <h2 class="mb-4">Dashboard General</h2>
+                <div class="row g-3 mb-4">
+                    <div class="col-md-4"><div class="card card-stats p-3 bg-white"><h6 class="text-muted">Total Productos</h6><h3 class="text-primary" id="statProductos">0</h3></div></div>
+                    <div class="col-md-4"><div class="card card-stats p-3 bg-white" style="border-left-color: #dc3545;"><h6 class="text-muted">Productos con Stock Bajo</h6><h3 class="text-danger" id="statStockBajo">0</h3></div></div>
+                    <div class="col-md-4"><div class="card card-stats p-3 bg-white" style="border-left-color: #28a745;"><h6 class="text-muted">Ventas de Hoy</h6><h3 class="text-success" id="statVentas">0</h3></div></div>
+                </div>
+            </div>
+
+            <!-- PRODUCTOS -->
+            <div id="module-productos" class="module-content d-none">
+                <h2 class="mb-4">Gestión de Productos <button class="btn btn-primary btn-sm float-end" onclick="limpiarFormProducto()" data-bs-toggle="modal" data-bs-target="#productoModal"><i class="bi bi-plus-circle"></i> Nuevo Producto</button></h2>
+                <div class="card p-3 bg-white shadow-sm">
+                    <table class="table table-hover">
+                        <thead><tr><th>Nombre</th><th>Precio</th><th>Stock Actual</th><th>Stock Mínimo</th><th>Acciones</th></tr></thead>
+                        <tbody id="tablaProductos"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- CLIENTES -->
+            <div id="module-clientes" class="module-content d-none">
+                <h2 class="mb-4">Gestión de Clientes</h2>
+                <div class="card p-3 bg-white shadow-sm">
+                    <div class="row mb-3">
+                        <div class="col-4"><input type="text" id="cliDoc" class="form-control" placeholder="DNI/CE"></div>
+                        <div class="col-5"><input type="text" id="cliNom" class="form-control" placeholder="Nombre Completo"></div>
+                        <div class="col-3"><button class="btn btn-success w-100" onclick="agregarCliente()">Agregar</button></div>
+                    </div>
+                    <table class="table">
+                        <thead><tr><th>Documento</th><th>Nombre</th></tr></thead>
+                        <tbody id="tablaClientes"></tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- INVENTARIO -->
+            <div id="module-inventario" class="module-content d-none">
+                <h2 class="mb-4">Gestión de Inventario (Observer)</h2>
+                <div class="card p-3 bg-white shadow-sm">
+                    <button class="btn btn-outline-success btn-sm mb-3" onclick="cargarInventario()">🔄 Actualizar Inventario</button>
+                    <p class="text-muted small">Si el stock cae por debajo del mínimo, el sistema dispara una alerta automáticamente en consola (Patrón Observer).</p>
+                    <ul id="listaInventario" class="list-group">
+                        <li class="list-group-item text-muted">Cargando inventario...</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- PASARELA DE PAGOS -->
+            <div id="module-pagos" class="module-content d-none">
+                <h2 class="mb-4">Procesamiento de Pagos (Adapter y Strategy)</h2>
+                <div class="card p-4 bg-white shadow-sm">
+                    <div class="row g-3 align-items-end">
+                        <div class="col-4">
+                            <label>Cliente:</label>
+                            <select id="selectCliente" class="form-select"></select>
+                        </div>
+                        <div class="col-4">
+                            <label>Producto:</label>
+                            <select id="selectPagoProducto" class="form-select"></select>
+                        </div>
+                        <div class="col-2">
+                            <label>Cantidad:</label>
+                            <input type="number" id="pagoCantidad" class="form-control" value="1" min="1">
+                        </div>
+                        <div class="col-2">
+                            <label>Estrategia Precio:</label>
+                            <select id="selectEstrategia" class="form-select">
+                                <option value="NORMAL">Normal</option>
+                                <option value="VIP">VIP (15% Dscto)</option>
+                                <option value="TEMPORADA">Temporada (10% Dscto)</option>
+                            </select>
+                        </div>
+                        <div class="col-3">
+                            <label>Método de Pago:</label>
+                            <select id="metodoPago" class="form-select">
+                                <option value="PAYPAL">PayPal</option>
+                                <option value="YAPE">Yape</option>
+                                <option value="PLIN">Plin</option>
+                            </select>
+                        </div>
+                        <div class="col-2">
+                            <button class="btn btn-success w-100" onclick="procesarPago()">Cobrar</button>
+                        </div>
+                    </div>
+                    <div id="resultadoPago" class="mt-3 alert d-none"></div>
+                </div>
+            </div>
+
+            <!-- PEDIDOS -->
+            <div id="module-pedidos" class="module-content d-none">
+                <h2 class="mb-4">Historial de Pedidos y Ventas</h2>
+                <div class="card p-3 bg-white shadow-sm">
+                    <button class="btn btn-danger mb-3" onclick="deshacerOperacion()">⏪ Deshacer Última Venta (Memento)</button>
+                    <div id="resultadoDeshacer" class="mb-3 alert alert-secondary d-none"></div>
+                    <h5>Historial de Ventas</h5>
+                    <ul id="listaHistorial" class="list-group small"></ul>
+                </div>
+            </div>
+
+            <!-- REPORTES -->
+            <div id="module-reportes" class="module-content d-none">
+                <h2 class="mb-4">Reportes Financieros (Proxy)</h2>
+                <div class="card p-3 bg-white shadow-sm">
+                    <button class="btn btn-warning" onclick="generarReporte()">Consultar Reporte Financiero</button>
+                    <div id="resultadoReporte" class="mt-3"></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Modal Productos -->
+<div class="modal fade" id="productoModal" tabindex="-1">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header"><h5 class="modal-title" id="tituloModal">Registrar Producto</h5><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button></div>
+            <div class="modal-body">
+                <input type="hidden" id="productoOriginal">
+                <div class="mb-2"><label>Nombre / Código</label><input type="text" id="prodNombre" class="form-control"></div>
+                <div class="mb-2"><label>Precio (S/)</label><input type="number" step="0.01" id="prodPrecio" class="form-control"></div>
+                <div class="mb-2"><label>Stock</label><input type="number" id="prodStock" class="form-control"></div>
+                <div class="mb-2"><label>Stock Mínimo</label><input type="number" id="prodMinimo" class="form-control"></div>
+            </div>
+            <div class="modal-footer"><button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cerrar</button><button type="button" class="btn btn-primary" onclick="guardarProducto()">Guardar</button></div>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+<script>
+    let rolActual = localStorage.getItem('erp_rol') || 'ADMINISTRADOR';
+
+    function login() {
+        rolActual = document.getElementById('rolSelect').value;
+        localStorage.setItem('erp_rol', rolActual);
+        document.getElementById('loginView').classList.add('d-none');
+        document.getElementById('dashboardView').classList.remove('d-none');
+        document.getElementById('userRoleLabel').innerText = `Rol: ${rolActual}`;
+        cargarTodo();
+    }
+
+    function logout() { localStorage.removeItem('erp_rol'); location.reload(); }
+
+    function showModule(moduleName, element) {
+        document.querySelectorAll('.module-content').forEach(div => div.classList.add('d-none'));
+        document.getElementById(`module-${moduleName}`).classList.remove('d-none');
+        document.querySelectorAll('.sidebar .nav-link').forEach(link => link.classList.remove('active'));
+        if(element) element.classList.add('active');
+
+        if(moduleName === 'productos') cargarProductos();
+        if(moduleName === 'clientes') cargarClientes();
+        if(moduleName === 'inventario') cargarInventario();
+        if(moduleName === 'pagos') { cargarDropdownPagos(); cargarClientesDropdown(); }
+        if(moduleName === 'pedidos') cargarHistorial();
+    }
+
+    async function cargarTodo() {
+        cargarDashboard();
+        cargarProductos();
+        cargarClientes();
+        cargarInventario();
+        cargarDropdownPagos();
+        cargarHistorial();
+    }
+
+    async function cargarDashboard() {
+        const res = await fetch('/api/dashboard');
+        const data = await res.json();
+        document.getElementById('statProductos').innerText = data.totalProductos;
+        document.getElementById('statStockBajo').innerText = data.stockBajo;
+        document.getElementById('statVentas').innerText = data.ventasHoy;
+    }
+
+    // --- INVENTARIO ---
+    async function cargarInventario() {
+        console.log("Cargando inventario..."); // Mensaje para la consola del navegador
+        const res = await fetch('/api/inventario');
+        const items = await res.json();
+        const lista = document.getElementById('listaInventario');
+        lista.innerHTML = '';
+        if(items.length === 0) {
+            lista.innerHTML = '<li class="list-group-item text-muted">No hay productos en inventario.</li>';
+            return;
+        }
+        items.forEach(p => {
+            let estado = p.stock < p.stockMinimo ? '<span class="badge bg-danger">Stock Bajo</span>' : '<span class="badge bg-success">Normal</span>';
+            lista.innerHTML += `
+                <li class="list-group-item d-flex justify-content-between align-items-center">
+                    <div>
+                        <strong>${p.nombre}</strong><br>
+                        <small class="text-muted">Mínimo requerido: ${p.stockMinimo} | Precio: S/ ${p.precio.toFixed(2)}</small>
+                    </div>
+                    <div class="text-end">
+                        <span class="badge bg-primary rounded-pill fs-6">Stock: ${p.stock}</span><br>
+                        ${estado}
+                    </div>
+                </li>`;
+        });
+    }
+
+    // --- PRODUCTOS ---
+    async function cargarProductos() {
+        const res = await fetch('/api/catalogo?filtro=');
+        const productos = await res.json();
+        const tbody = document.getElementById('tablaProductos');
+        tbody.innerHTML = '';
+        productos.forEach(p => {
+            tbody.innerHTML += `
+                <tr>
+                    <td>${p.nombre}</td>
+                    <td>S/ ${p.precio.toFixed(2)}</td>
+                    <td><span class="badge bg-${p.stock < p.stockMinimo ? 'danger' : 'primary'}">${p.stock}</span></td>
+                    <td>${p.stockMinimo}</td>
+                    <td>
+                        <button class="btn btn-warning btn-sm" onclick="editarProducto('${p.nombre}', ${p.precio}, ${p.stock}, ${p.stockMinimo})"><i class="bi bi-pencil"></i></button>
+                        <button class="btn btn-danger btn-sm" onclick="eliminarProducto('${p.nombre}')"><i class="bi bi-trash"></i></button>
+                    </td>
+                </tr>`;
+        });
+    }
+
+    function limpiarFormProducto() {
+        document.getElementById('tituloModal').innerText = 'Nuevo Producto';
+        document.getElementById('productoOriginal').value = '';
+        document.getElementById('prodNombre').value = '';
+        document.getElementById('prodPrecio').value = '';
+        document.getElementById('prodStock').value = '';
+        document.getElementById('prodMinimo').value = '';
+    }
+
+    function editarProducto(nombre, precio, stock, minimo) {
+        document.getElementById('tituloModal').innerText = 'Editar Producto';
+        document.getElementById('productoOriginal').value = nombre;
+        document.getElementById('prodNombre').value = nombre;
+        document.getElementById('prodPrecio').value = precio;
+        document.getElementById('prodStock').value = stock;
+        document.getElementById('prodMinimo').value = minimo;
+        new bootstrap.Modal(document.getElementById('productoModal')).show();
+    }
+
+    async function guardarProducto() {
+        const original = document.getElementById('productoOriginal').value;
+        const nombre = document.getElementById('prodNombre').value;
+        const precio = document.getElementById('prodPrecio').value;
+        const stock = document.getElementById('prodStock').value;
+        const minimo = document.getElementById('prodMinimo').value;
+
+        let url = original ? `/api/productos/editar?original=${original}&nombre=${nombre}&stock=${stock}&minimo=${minimo}&precio=${precio}`
+            : `/api/productos/agregar?nombre=${nombre}&stock=${stock}&minimo=${minimo}&precio=${precio}`;
+
+        await fetch(url, { method: 'POST' });
+        bootstrap.Modal.getInstance(document.getElementById('productoModal')).hide();
+        cargarProductos(); cargarDashboard();
+    }
+
+    async function eliminarProducto(nombre) {
+        if(!confirm(`¿Eliminar ${nombre}?`)) return;
+        await fetch(`/api/productos/eliminar?nombre=${nombre}`, { method: 'POST' });
+        cargarProductos(); cargarDashboard();
+    }
+
+    // --- CLIENTES ---
+    async function cargarClientes() {
+        const res = await fetch('/api/clientes');
+        const clientes = await res.json();
+        const tbody = document.getElementById('tablaClientes');
+        tbody.innerHTML = '';
+        clientes.forEach(c => tbody.innerHTML += `<tr><td>${c.documento}</td><td>${c.nombre}</td></tr>`);
+    }
+
+    async function agregarCliente() {
+        const doc = document.getElementById('cliDoc').value;
+        const nom = document.getElementById('cliNom').value;
+        await fetch(`/api/clientes/agregar?doc=${doc}&nombre=${nom}`, { method: 'POST' });
+        document.getElementById('cliDoc').value = ''; document.getElementById('cliNom').value = '';
+        cargarClientes();
+    }
+
+    async function cargarClientesDropdown() {
+        const res = await fetch('/api/clientes');
+        const clientes = await res.json();
+        const select = document.getElementById('selectCliente');
+        select.innerHTML = '';
+        clientes.forEach(c => select.innerHTML += `<option value="${c.documento}">${c.nombre}</option>`);
+    }
+
+    // --- PAGOS ---
+    async function cargarDropdownPagos() {
+        const res = await fetch('/api/catalogo?filtro=');
+        const productos = await res.json();
+        const select = document.getElementById('selectPagoProducto');
+        select.innerHTML = '';
+        productos.forEach(p => select.innerHTML += `<option value="${p.nombre}">${p.nombre} (S/ ${p.precio.toFixed(2)})</option>`);
+    }
+
+    async function procesarPago() {
+        const cli = document.getElementById('selectCliente').value;
+        const prod = document.getElementById('selectPagoProducto').value;
+        const cant = document.getElementById('pagoCantidad').value;
+        const pago = document.getElementById('metodoPago').value;
+        const est = document.getElementById('selectEstrategia').value;
+
+        const res = await fetch(`/api/pagos/procesar?clienteDoc=${cli}&producto=${prod}&cantidad=${cant}&pago=${pago}&estrategia=${est}`, { method: 'POST' });
+        const texto = await res.text();
+        const div = document.getElementById('resultadoPago');
+        div.textContent = texto;
+        div.className = 'mt-3 alert ' + (texto.includes('exitosa') ? 'alert-success' : 'alert-danger');
+        div.classList.remove('d-none');
+        cargarDashboard(); cargarHistorial(); cargarDropdownPagos();
+    }
+
+    // --- PEDIDOS ---
+    async function deshacerOperacion() {
+        const res = await fetch('/api/pedidos/deshacer', { method: 'POST' });
+        const texto = await res.text();
+        const div = document.getElementById('resultadoDeshacer');
+        div.textContent = texto; div.classList.remove('d-none');
+        cargarDashboard(); cargarHistorial(); cargarDropdownPagos();
+    }
+
+    async function cargarHistorial() {
+        const res = await fetch('/api/admin/ventas');
+        const items = await res.json();
+        const lista = document.getElementById('listaHistorial');
+        lista.innerHTML = '';
+        if(items.length === 0) { lista.innerHTML = '<li class="list-group-item text-muted">Sin ventas</li>'; return; }
+        items.forEach(item => lista.innerHTML += `<li class="list-group-item">🧾 ${item}</li>`);
+    }
+
+    // --- REPORTES ---
+    function generarReporte() {
+        fetch('/api/reportes?rol=' + rolActual)
+            .then(res => res.text())
+            .then(texto => {
+                const div = document.getElementById('resultadoReporte');
+                div.innerHTML = texto;
+                div.className = 'mt-3 alert ' + (texto.includes("DENEGADO") ? 'alert-danger' : 'alert-success');
+            });
+    }
+
+    window.onload = function() {
+        if (localStorage.getItem('erp_rol')) {
+            document.getElementById('loginView').classList.add('d-none');
+            document.getElementById('dashboardView').classList.remove('d-none');
+            document.getElementById('userRoleLabel').innerText = `Rol: ${rolActual}`;
+            cargarTodo();
+        }
+    };
+</script>
+</body>
+</html>
